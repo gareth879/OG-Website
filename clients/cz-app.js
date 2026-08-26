@@ -5,12 +5,14 @@ import {
   sb, $, $$, el, esc, toast, money, fmtDate, fmtWhen, fmtNum,
   INVOICE_PILL, TODO_PILL, TODO_LABEL, RESOURCE_META, RESOURCE_ORDER,
   requireSession, loadProfile, signOut, invoiceUrl,
-} from './cz-lib.js?v=6';
-import { icon } from './cz-icons.js?v=6';
-import { logo } from './cz-logos.js?v=6';
+} from './cz-lib.js?v=7';
+import { icon } from './cz-icons.js?v=7';
+import { logo } from './cz-logos.js?v=7';
 
 const state = {
   profile: null,
+  clientId: null,
+  preview: false,   // an operator looking at a client's zone, read-only
   client: null,
   settings: null,
   resources: [],
@@ -38,21 +40,50 @@ const state = {
 
   if (!state.profile) { fatal('No profile is linked to this login yet. Contact your account manager.'); return; }
 
-  if (state.profile.role === 'operator') $('#link-admin').hidden = false;
+  const isOperator = state.profile.role === 'operator';
+  if (isOperator) $('#link-admin').hidden = false;
 
-  if (!state.profile.client_id) {
+  // ?client=<uuid> lets an operator look at exactly what that client sees.
+  const wanted = new URLSearchParams(window.location.search).get('client');
+  if (isOperator && wanted) {
+    state.clientId = wanted;
+    state.preview = true;
+  } else {
+    state.clientId = state.profile.client_id;
+  }
+
+  if (!state.clientId) {
     // Operators have no client of their own — send them straight to the console.
-    if (state.profile.role === 'operator') { window.location.replace('admin.html'); return; }
+    if (isOperator) { window.location.replace('admin.html'); return; }
     fatal('Your login is not attached to a client account yet. Contact your account manager.');
     return;
   }
 
   await loadAll();
   $('#boot').remove();
+  if (state.preview) showPreviewBar();
   renderAll();
   wireUI();
   subscribeRealtime();
 })();
+
+function showPreviewBar() {
+  document.body.classList.add('is-preview');
+  $('.shell').insertAdjacentHTML('afterbegin', `
+    <div class="preview-bar">
+      <strong>Preview</strong> — this is ${esc(state.client?.name || 'the client')}'s Client Zone
+      exactly as they see it. Nothing you do here is saved.
+      <a class="btn ghost sm" href="admin.html">← Back to admin</a>
+    </div>`);
+}
+
+/* In preview an operator is looking, not acting — every write is a no-op so a
+   stray click can't post a message or tick a task in the client's name. */
+function blockedInPreview() {
+  if (!state.preview) return false;
+  toast('Preview only — sign in as the client to make changes here.');
+  return true;
+}
 
 function fatal(msg) {
   $('#boot').innerHTML =
@@ -65,7 +96,7 @@ function fatal(msg) {
    DATA
    ============================================================ */
 async function loadAll() {
-  const cid = state.profile.client_id;
+  const cid = state.clientId;
   const [client, settings, resources, todos, invoices, metrics, threads] = await Promise.all([
     sb.from('clients').select('id,name,slug,status').eq('id', cid).maybeSingle(),
     sb.from('cz_client_settings').select('*').eq('client_id', cid).maybeSingle(),
@@ -281,6 +312,7 @@ function todoRow(t, editable) {
 }
 
 async function toggleTodo(id) {
+  if (blockedInPreview()) return;
   const t = state.todos.find((x) => x.id === id);
   if (!t) return;
   const next = t.status === 'done' ? 'todo' : 'done';
@@ -389,6 +421,7 @@ function renderMessages() {
 }
 
 async function markRead() {
+  if (state.preview) return;
   const unread = state.messages.filter((m) => m.author_is_operator && !m.read_by_client_at).map((m) => m.id);
   if (!unread.length) return;
   await sb.from('cz_messages').update({ read_by_client_at: new Date().toISOString() }).in('id', unread);
@@ -434,10 +467,11 @@ function wireUI() {
   });
 
   $('#btn-new-thread').onclick = async () => {
+    if (blockedInPreview()) return;
     const subject = prompt('What is this conversation about?');
     if (!subject) return;
     const { data, error } = await sb.from('cz_threads')
-      .insert({ client_id: state.profile.client_id, subject: subject.slice(0, 120) })
+      .insert({ client_id: state.clientId, subject: subject.slice(0, 120) })
       .select().single();
     if (error) { toast(error.message); return; }
     state.threads.unshift(data);
@@ -458,11 +492,12 @@ function wireUI() {
     e.preventDefault();
     const body = input.value.trim();
     if (!body) return;
+    if (blockedInPreview()) return;
     if (!state.activeThread) { toast('Start a conversation first.'); return; }
     $('#btn-send').disabled = true;
     const { data, error } = await sb.from('cz_messages').insert({
       thread_id: state.activeThread,
-      client_id: state.profile.client_id,
+      client_id: state.clientId,
       author_id: state.profile.id,
       author_name: state.profile.email,
       author_is_operator: false,
@@ -480,9 +515,9 @@ function wireUI() {
    REALTIME
    ============================================================ */
 function subscribeRealtime() {
-  sb.channel('cz-client-' + state.profile.client_id)
+  sb.channel('cz-client-' + state.clientId)
     .on('postgres_changes',
-      { event: 'INSERT', schema: 'public', table: 'cz_messages', filter: `client_id=eq.${state.profile.client_id}` },
+      { event: 'INSERT', schema: 'public', table: 'cz_messages', filter: `client_id=eq.${state.clientId}` },
       (payload) => {
         const m = payload.new;
         if (m.thread_id === state.activeThread) {
@@ -496,10 +531,10 @@ function subscribeRealtime() {
         renderBadges();
       })
     .on('postgres_changes',
-      { event: '*', schema: 'public', table: 'cz_todos', filter: `client_id=eq.${state.profile.client_id}` },
+      { event: '*', schema: 'public', table: 'cz_todos', filter: `client_id=eq.${state.clientId}` },
       async () => {
         const { data } = await sb.from('cz_todos').select('*')
-          .eq('client_id', state.profile.client_id)
+          .eq('client_id', state.clientId)
           .order('status').order('sort_order').order('created_at');
         state.todos = data || [];
         renderTasks(); renderBadges(); renderHome();

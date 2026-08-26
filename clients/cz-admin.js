@@ -5,12 +5,12 @@ import {
   sb, $, $$, esc, toast, money, fmtDate, fmtWhen, fmtNum,
   INVOICE_PILL, TODO_PILL, TODO_LABEL, RESOURCE_META,
   requireSession, loadProfile, signOut, invoiceUrl,
-} from './cz-lib.js?v=6';
+} from './cz-lib.js?v=7';
 import {
   loadBillingSettings, loadTemplate, saveTemplate, describePeriod,
   generateInvoice, generateMonthlyBatch, downloadPdfLocally, invoicesCsv, downloadCsv,
-} from './cz-billing.js?v=6';
-import { icon } from './cz-icons.js?v=6';
+} from './cz-billing.js?v=7';
+import { icon } from './cz-icons.js?v=7';
 
 const state = {
   profile: null,
@@ -83,6 +83,7 @@ async function selectClient(id) {
   state.clientId = id;
   localStorage.setItem(LS_KEY, id);
   renderClientPicker();
+  $('#link-preview').href = 'index.html?client=' + encodeURIComponent(id);
   await loadClientData();
   renderAll();
 }

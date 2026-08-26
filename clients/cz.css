@@ -156,6 +156,22 @@ main { flex: 1; padding: 36px 0 80px; }
 .res-card p { font-size: 13px; color: var(--dim); }
 .res-card .go { margin-top: auto; font-size: 12px; color: var(--blue); font-weight: 600; letter-spacing: .5px; }
 
+/* ---------------- operator preview banner ---------------- */
+.preview-bar {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 10px 24px;
+  background: linear-gradient(90deg, rgba(247,181,0,.18), rgba(247,181,0,.06));
+  border-bottom: 1px solid rgba(247,181,0,.4);
+  color: #ffd97a; font-size: 13px;
+}
+.preview-bar strong {
+  font-family: 'Barlow Condensed', sans-serif; text-transform: uppercase;
+  letter-spacing: 1px; color: var(--amber);
+}
+.preview-bar .btn { margin-left: auto; }
+.is-preview .topbar { top: 0; }
+
 /* ---------------- app launcher ---------------- */
 .launcher {
   display: grid;
