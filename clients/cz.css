@@ -13,12 +13,17 @@
   --off-white: #f7f8fc;
   --dim: rgba(255, 255, 255, 0.6);
   --dimmer: rgba(255, 255, 255, 0.4);
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.16);
+  --line: rgba(255, 255, 255, 0.10);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  /* raised surfaces — the portal sits above the page, it isn't painted on it */
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-2: rgba(255, 255, 255, 0.07);
+  --sheen: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 42%);
+  --lift: 0 1px 0 rgba(255,255,255,.06) inset, 0 10px 30px rgba(0,0,0,.35);
   --red: #ff4214;
   --green: #16c784;
   --amber: #f7b500;
-  --radius: 14px;
+  --radius: 16px;
   --shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
 }
 
@@ -31,10 +36,13 @@ html, body { height: 100%; }
 
 body {
   font-family: 'Barlow', system-ui, sans-serif;
-  background:
+  /* the solid colour must stay a background-COLOR: it is the only layer that
+     paints past the viewport once background-attachment is fixed */
+  background-color: var(--navy);
+  background-image:
     radial-gradient(1100px 600px at 15% -10%, rgba(26, 110, 255, 0.14), transparent 60%),
     radial-gradient(900px 520px at 95% 0%, rgba(124, 58, 237, 0.12), transparent 60%),
-    var(--navy);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 520px);
   background-attachment: fixed;
   color: var(--white);
   font-size: 15px;
@@ -100,11 +108,13 @@ main { flex: 1; padding: 36px 0 80px; }
 
 /* ---------------- cards ---------------- */
 .card {
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 24px;
+  box-shadow: var(--lift);
 }
+.card.welcome { margin-bottom: 24px; color: var(--dim); }
 .card + .card { margin-top: 16px; }
 
 .grid { display: grid; gap: 16px; }
@@ -146,7 +156,82 @@ main { flex: 1; padding: 36px 0 80px; }
 .res-card p { font-size: 13px; color: var(--dim); }
 .res-card .go { margin-top: auto; font-size: 12px; color: var(--blue); font-weight: 600; letter-spacing: .5px; }
 
-.stat { background: rgba(255,255,255,.025); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+/* ---------------- app launcher ---------------- */
+.launcher {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 14px;
+}
+.tile {
+  position: relative;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 20px 18px 18px;
+  border-radius: 20px;
+  background: var(--surface);
+  background-image: var(--sheen);
+  border: 1px solid var(--line);
+  box-shadow: var(--lift);
+  min-height: 168px;
+  overflow: hidden;
+  transition: transform .22s cubic-bezier(.2,.8,.3,1), border-color .22s, background-color .22s, box-shadow .22s;
+}
+.tile:hover {
+  transform: translateY(-4px);
+  background-color: var(--surface-2);
+  border-color: var(--line-strong);
+  box-shadow: 0 1px 0 rgba(255,255,255,.09) inset, 0 18px 44px rgba(0,0,0,.5);
+}
+.tile:active { transform: translateY(-1px); }
+.tile:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+/* the squircle — an iOS app icon, sized to be the thing you actually see */
+.tile-ico {
+  display: grid; place-items: center;
+  width: 62px; height: 62px;
+  border-radius: 18px;
+  margin-bottom: 14px;
+  color: var(--blue);
+  background: rgba(26, 110, 255, 0.14);
+  border: 1px solid rgba(26, 110, 255, 0.3);
+  box-shadow: 0 6px 18px rgba(0,0,0,.32);
+  transition: transform .22s cubic-bezier(.2,.8,.3,1);
+}
+.tile:hover .tile-ico { transform: scale(1.06); }
+.tile-ico svg { width: 30px; height: 30px; display: block; }
+
+/* brand marks need a light plate — Drive and Meta are coloured, not monochrome */
+.tile-ico.brand {
+  background: #fff;
+  border-color: rgba(255,255,255,.75);
+}
+.tile-ico.brand svg { width: 34px; height: 34px; }
+
+.tile-ico.violet { color: #a78bfa; background: rgba(124,58,237,.16); border-color: rgba(124,58,237,.34); }
+.tile-ico.amber  { color: #f7b500; background: rgba(247,181,0,.14);  border-color: rgba(247,181,0,.32); }
+.tile-ico.green  { color: #16c784; background: rgba(22,199,132,.14); border-color: rgba(22,199,132,.32); }
+.tile-ico.blue   { color: #4f8bff; background: rgba(26,110,255,.16); border-color: rgba(26,110,255,.34); }
+
+.tile-name {
+  font-family: 'Barlow', sans-serif; font-weight: 600;
+  font-size: 15px; line-height: 1.25; color: var(--white);
+  overflow-wrap: anywhere;
+}
+.tile-sub {
+  font-size: 12.5px; line-height: 1.35; color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.tile-badge {
+  position: absolute; top: 14px; right: 14px;
+  min-width: 22px; height: 22px; padding: 0 7px;
+  border-radius: 11px; display: grid; place-items: center;
+  background: var(--red); color: #fff;
+  font-family: 'Barlow', sans-serif; font-weight: 700; font-size: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.4);
+}
+
+.empty.sm { padding: 34px 20px; }
+
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: var(--lift); }
 .stat .k { font-family: 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: 1px; font-size: 12px; color: var(--dim); }
 .stat .v { font-family: 'Bebas Neue', sans-serif; font-size: 40px; line-height: 1.1; }
 .stat .sub { font-size: 12px; color: var(--dimmer); }
@@ -255,7 +340,7 @@ tbody tr:hover { background: rgba(255,255,255,.02); }
 
 /* ---------------- messages ---------------- */
 .msg-layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; min-height: 560px; }
-.thread-list { background: rgba(255,255,255,.025); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; overflow-y: auto; max-height: 640px; }
+.thread-list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; overflow-y: auto; max-height: 640px; }
 .thread-item { padding: 12px; border-radius: 10px; cursor: pointer; transition: background .2s; }
 .thread-item:hover { background: rgba(255,255,255,.04); }
 .thread-item.active { background: rgba(26,110,255,.12); border: 1px solid rgba(26,110,255,.35); }
@@ -313,6 +398,14 @@ tbody tr:hover { background: rgba(255,255,255,.02); }
 @media (max-width: 620px) {
   .wrap { width: calc(100% - 32px); }
   .grid.c2, .grid.c3, .grid.c4 { grid-template-columns: 1fr; }
+  /* tiles stay two-up on a phone — one-up wastes the screen */
+  .launcher { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .tile { min-height: 152px; padding: 16px 14px 14px; border-radius: 18px; }
+  .tile-ico { width: 54px; height: 54px; border-radius: 16px; margin-bottom: 11px; }
+  .tile-ico svg { width: 26px; height: 26px; }
+  .tile-ico.brand svg { width: 30px; height: 30px; }
+  .tile-name { font-size: 14px; }
+  .tile-sub { font-size: 12px; }
   .view-head h1 { font-size: 30px; }
   .who .email { display: none; }
 

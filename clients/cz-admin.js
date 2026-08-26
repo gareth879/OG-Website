@@ -5,12 +5,12 @@ import {
   sb, $, $$, esc, toast, money, fmtDate, fmtWhen, fmtNum,
   INVOICE_PILL, TODO_PILL, TODO_LABEL, RESOURCE_META,
   requireSession, loadProfile, signOut, invoiceUrl,
-} from './cz-lib.js?v=5';
+} from './cz-lib.js?v=6';
 import {
   loadBillingSettings, loadTemplate, saveTemplate, describePeriod,
   generateInvoice, generateMonthlyBatch, downloadPdfLocally, invoicesCsv, downloadCsv,
-} from './cz-billing.js?v=5';
-import { icon } from './cz-icons.js?v=5';
+} from './cz-billing.js?v=6';
+import { icon } from './cz-icons.js?v=6';
 
 const state = {
   profile: null,

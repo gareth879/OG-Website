@@ -2,8 +2,8 @@
 // Invoice generation for the admin console: per-client templates,
 // gapless numbering, PDF rendering, batch runs and CSV export.
 // ============================================================
-import { sb, $, $$, esc, toast, money, fmtDate } from './cz-lib.js?v=5';
-import { renderInvoicePdf, invoiceFilename, monthLabel } from './cz-invoice.js?v=5';
+import { sb, $, $$, esc, toast, money, fmtDate } from './cz-lib.js?v=6';
+import { renderInvoicePdf, invoiceFilename, monthLabel } from './cz-invoice.js?v=6';
 
 let LOGO = null;
 async function logoBytes() {

@@ -5,8 +5,9 @@ import {
   sb, $, $$, el, esc, toast, money, fmtDate, fmtWhen, fmtNum,
   INVOICE_PILL, TODO_PILL, TODO_LABEL, RESOURCE_META, RESOURCE_ORDER,
   requireSession, loadProfile, signOut, invoiceUrl,
-} from './cz-lib.js?v=5';
-import { icon } from './cz-icons.js?v=5';
+} from './cz-lib.js?v=6';
+import { icon } from './cz-icons.js?v=6';
+import { logo } from './cz-logos.js?v=6';
 
 const state = {
   profile: null,
@@ -103,6 +104,40 @@ function renderAll() {
 }
 
 /* ---------- home ---------- */
+
+/* Which brand mark, if any, belongs on a tile. The resource kind decides —
+   a creatives folder that happens to live on Drive should still read as
+   creatives — except that a Meta/Facebook report earns the Meta mark. */
+function brandFor(kind, url) {
+  if (kind === 'drive') return 'drive';
+  if (kind === 'ghl') return 'ghl';
+  let host = '';
+  try { host = new URL(url).hostname.toLowerCase(); } catch { /* not a URL */ }
+  if (/(^|\.)(facebook|meta|instagram)\.com$/.test(host)) return 'meta';
+  return null;
+}
+
+/* a colour per resource kind, so a wall of tiles still reads as categories */
+const KIND_TONE = {
+  drive: '', ghl: '', creatives: 'violet', recordings: 'amber',
+  report: 'green', other: 'blue',
+};
+
+function tile({ href, view, brand, ico, name, sub, badge, tone }) {
+  const glyph = brand
+    ? `<span class="tile-ico brand">${logo(brand)}</span>`
+    : `<span class="tile-ico ${tone || ''}">${icon(ico, 30)}</span>`;
+  const pill = badge ? `<span class="tile-badge">${esc(String(badge))}</span>` : '';
+  const attrs = href
+    ? `href="${esc(href)}" target="_blank" rel="noopener"`
+    : `href="#" data-goto="${esc(view)}"`;
+  return `<a class="tile" ${attrs}>
+      ${pill}${glyph}
+      <span class="tile-name">${esc(name)}</span>
+      <span class="tile-sub">${esc(sub || '')}</span>
+    </a>`;
+}
+
 function renderHome() {
   $('#home-title').textContent = (state.client?.name || 'WELCOME').toUpperCase();
   $('#home-sub').textContent = state.settings?.account_manager
@@ -110,7 +145,7 @@ function renderHome() {
     : 'Everything we are building for you, in one place.';
 
   $('#home-welcome').innerHTML = state.settings?.welcome_note
-    ? `<div class="card" style="margin-bottom:20px">${esc(state.settings.welcome_note).replace(/\n/g, '<br>')}</div>`
+    ? `<div class="card welcome">${esc(state.settings.welcome_note).replace(/\n/g, '<br>')}</div>`
     : '';
 
   const open = state.todos.filter((t) => t.status !== 'done');
@@ -118,42 +153,50 @@ function renderHome() {
   const unpaid = state.invoices.filter((i) => i.status === 'sent' || i.status === 'overdue');
   const unpaidTotal = unpaid.reduce((s, i) => s + Number(i.amount_cents || 0), 0);
 
-  const summary = `
-    <div class="grid c3" style="margin-bottom:24px">
-      <div class="stat"><div class="k">Open tasks</div><div class="v">${open.length}</div>
-        <div class="sub">${yours} waiting on you</div></div>
-      <div class="stat"><div class="k">Outstanding</div><div class="v">${money(unpaidTotal, unpaid[0]?.currency || 'ZAR')}</div>
-        <div class="sub">${unpaid.length} invoice${unpaid.length === 1 ? '' : 's'}</div></div>
-      <div class="stat"><div class="k">Conversations</div><div class="v">${state.threads.length}</div>
-        <div class="sub">Message us any time</div></div>
-    </div>`;
-
+  /* --- external links, brand-marked --- */
   const active = state.resources.filter((r) => r.is_active);
-  let links = '';
-  if (!active.length) {
-    links = `<div class="empty"><div class="big">No links yet</div>
-      <p>Your shared drive, creatives and recordings will appear here.</p></div>`;
-  } else {
-    const order = RESOURCE_ORDER;
-    links = order.map((kind) => {
-      const items = active.filter((r) => r.kind === kind);
-      if (!items.length) return '';
-      const meta = RESOURCE_META[kind];
-      return `
-        <h2 class="group-head">${icon(meta.icon, 20)}${esc(meta.title.toUpperCase())}</h2>
-        <div class="grid c3">
-          ${items.map((r) => `
-            <a class="res-card" href="${esc(r.url)}" target="_blank" rel="noopener">
-              <span class="res-ico">${icon(meta.icon, 22)}</span>
-              <h3>${esc(r.label)}</h3>
-              ${r.description ? `<p>${esc(r.description)}</p>` : ''}
-              <span class="go">Open →</span>
-            </a>`).join('')}
-        </div>`;
-    }).join('');
-  }
+  const linkTiles = RESOURCE_ORDER.flatMap((kind) =>
+    active.filter((r) => r.kind === kind).map((r) => tile({
+      href: r.url,
+      brand: brandFor(kind, r.url),
+      ico: RESOURCE_META[kind].icon,
+      tone: KIND_TONE[kind],
+      name: r.label,
+      sub: r.description || RESOURCE_META[kind].title,
+    })),
+  );
 
-  $('#home-resources').innerHTML = summary + links;
+  /* --- the portal's own sections --- */
+  const appTiles = [
+    tile({ view: 'dashboard', ico: 'dashboard', tone: 'violet', name: 'Performance',
+           sub: state.metrics.length ? 'Latest campaign numbers' : 'Being set up' }),
+    tile({ view: 'tasks', ico: 'tasks', tone: 'amber', name: 'To-Do List',
+           sub: open.length ? `${open.length} still open` : 'Nothing outstanding',
+           badge: yours || 0 }),
+    tile({ view: 'invoices', ico: 'invoices', tone: 'green', name: 'Invoices',
+           sub: unpaid.length ? `${money(unpaidTotal, unpaid[0]?.currency || 'USD')} outstanding` : 'All settled',
+           badge: unpaid.length || 0 }),
+    tile({ view: 'messages', ico: 'messages', tone: 'blue', name: 'Messages',
+           sub: state.threads.length
+             ? `${state.threads.length} conversation${state.threads.length === 1 ? '' : 's'}`
+             : 'Talk to us directly' }),
+  ];
+
+  const linksBlock = linkTiles.length
+    ? `<h2 class="group-head">${icon('link', 20)}YOUR LINKS</h2>
+       <div class="launcher">${linkTiles.join('')}</div>`
+    : `<h2 class="group-head">${icon('link', 20)}YOUR LINKS</h2>
+       <div class="empty sm"><div class="big">No links yet</div>
+         <p>Your shared drive, creatives and recordings will appear here.</p></div>`;
+
+  $('#home-resources').innerHTML = `
+    ${linksBlock}
+    <h2 class="group-head">${icon('home', 20)}YOUR PORTAL</h2>
+    <div class="launcher">${appTiles.join('')}</div>`;
+
+  $$('#home-resources [data-goto]').forEach((a) => {
+    a.onclick = (e) => { e.preventDefault(); switchView(a.dataset.goto); };
+  });
 }
 
 /* ---------- dashboard ---------- */
@@ -365,6 +408,20 @@ function renderBadges() {
 /* ============================================================
    UI WIRING
    ============================================================ */
+/* Single place that changes what the user is looking at — the tabs and the
+   launcher tiles both go through here so they can never disagree. */
+function switchView(view) {
+  const tab = $(`#tabs .tab[data-view="${view}"]`);
+  const pane = $('#view-' + view);
+  if (!tab || !pane) return;
+  $$('#tabs .tab').forEach((t) => t.classList.remove('active'));
+  $$('.view').forEach((v) => v.classList.remove('active'));
+  tab.classList.add('active');
+  pane.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (view === 'messages') markRead().then(renderBadges);
+}
+
 function wireUI() {
   $('#btn-signout').onclick = signOut;
 
@@ -373,13 +430,7 @@ function wireUI() {
   });
 
   $$('#tabs .tab').forEach((tab) => {
-    tab.onclick = () => {
-      $$('#tabs .tab').forEach((t) => t.classList.remove('active'));
-      $$('.view').forEach((v) => v.classList.remove('active'));
-      tab.classList.add('active');
-      $('#view-' + tab.dataset.view).classList.add('active');
-      if (tab.dataset.view === 'messages') { markRead().then(renderBadges); }
-    };
+    tab.onclick = () => switchView(tab.dataset.view);
   });
 
   $('#btn-new-thread').onclick = async () => {
