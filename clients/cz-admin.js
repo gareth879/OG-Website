@@ -5,13 +5,13 @@ import {
   sb, $, $$, esc, toast, money, fmtDate, fmtWhen, fmtNum,
   INVOICE_PILL, TODO_PILL, TODO_LABEL, RESOURCE_META,
   requireSession, loadProfile, signOut, invoiceUrl,
-} from './cz-lib.js?v=8';
+} from './cz-lib.js?v=9';
 import {
   loadBillingSettings, loadTemplate, saveTemplate, describePeriod,
   generateInvoice, generateMonthlyBatch, downloadPdfLocally, invoicesCsv, downloadCsv,
-} from './cz-billing.js?v=8';
-import { icon } from './cz-icons.js?v=8';
-import { logo } from './cz-logos.js?v=8';
+} from './cz-billing.js?v=9';
+import { icon } from './cz-icons.js?v=9';
+import { logo } from './cz-logos.js?v=9';
 
 const state = {
   profile: null,
@@ -28,6 +28,8 @@ const state = {
   users: [],
   billing: null,
   template: null,
+  integration: null,
+  syncRuns: [],
 };
 
 const LS_KEY = 'cz-admin-client';
@@ -91,7 +93,8 @@ async function selectClient(id) {
 
 async function loadClientData() {
   const cid = state.clientId;
-  const [settings, resources, todos, invoices, metrics, threads, users] = await Promise.all([
+  const [settings, resources, todos, invoices, metrics, threads, users,
+         integration, syncRuns] = await Promise.all([
     sb.from('cz_client_settings').select('*').eq('client_id', cid).maybeSingle(),
     sb.from('cz_resources').select('*').eq('client_id', cid).order('kind').order('sort_order'),
     sb.from('cz_todos').select('*').eq('client_id', cid).order('status').order('created_at'),
@@ -99,6 +102,9 @@ async function loadClientData() {
     sb.from('cz_metrics').select('*').eq('client_id', cid).order('period_end', { ascending: false }).order('sort_order'),
     sb.from('cz_threads').select('*').eq('client_id', cid).order('last_message_at', { ascending: false }),
     sb.from('profiles').select('id,email,role,client_id').order('email'),
+    sb.from('cz_integrations').select('*').eq('client_id', cid).maybeSingle(),
+    sb.from('cz_sync_runs').select('*').eq('client_id', cid)
+      .order('started_at', { ascending: false }).limit(8),
   ]);
 
   state.settings = settings.data;
@@ -108,6 +114,8 @@ async function loadClientData() {
   state.metrics = metrics.data || [];
   state.threads = threads.data || [];
   state.users = users.data || [];
+  state.integration = integration.data;
+  state.syncRuns = syncRuns.data || [];
   state.template = await loadTemplate(cid);
   state.activeThread = null;
   state.messages = [];
@@ -117,7 +125,7 @@ async function loadClientData() {
 function renderAll() {
   renderResources(); renderTodos(); renderInvoices(); renderMetrics();
   renderThreadList(); renderMessages(); renderSettings(); renderUsers(); renderBadges();
-  renderGenForm(); renderBillingForm(); renderGlance();
+  renderGenForm(); renderBillingForm(); renderIntegrations(); renderGlance();
   hydrateIcons();
 }
 
@@ -428,6 +436,146 @@ function renderUsers() {
 /* ============================================================
    UI WIRING
    ============================================================ */
+/* ============================================================
+   LIVE DATA (integrations)
+   ============================================================ */
+function renderIntegrations() {
+  const it = state.integration || {};
+
+  $('#ghl-loc').value = it.ghl_location_id || '';
+  $('#ghl-on').checked = !!it.ghl_enabled;
+  $('#meta-acct').value = it.meta_ad_account_id || '';
+  $('#meta-on').checked = !!it.meta_enabled;
+  $('#int-lookback').value = it.lookback_days || 30;
+
+  // the token itself can never be read back — say so plainly
+  const tokenState = (has) => has
+    ? 'A token is saved. Type a new one to replace it.'
+    : 'No token saved yet.';
+  $('#ghl-token-state').textContent = tokenState(!!it.ghl_secret_id);
+  $('#meta-token-state').textContent = tokenState(!!it.meta_secret_id);
+  $('#ghl-token').value = '';
+  $('#meta-token').value = '';
+
+  const box = $('#int-status');
+  if (!it.last_synced_at) {
+    box.innerHTML = `<div class="notice">Nothing synced yet. Save a token, tick the box, then hit Sync now.</div>`;
+  } else {
+    const kind = it.last_status === 'ok' ? 'ok' : it.last_status === 'partial' ? 'warn' : 'err';
+    const when = fmtWhen(it.last_synced_at);
+    box.innerHTML = `<div class="notice ${kind}">Last synced ${esc(when)}${
+      it.last_error ? ' — ' + esc(it.last_error) : ''}</div>`;
+  }
+
+  const log = $('#sync-log');
+  if (!state.syncRuns.length) {
+    log.innerHTML = `<p class="hint">No sync runs recorded for this client yet.</p>`;
+  } else {
+    log.innerHTML = `<div class="table-wrap"><table class="stack-table"><thead><tr>
+        <th>When</th><th>Source</th><th>Result</th><th class="num">Rows</th></tr></thead><tbody>` +
+      state.syncRuns.map((r) => `<tr>
+        <td data-l="When">${esc(fmtWhen(r.started_at))}</td>
+        <td data-l="Source">${r.provider === 'ghl' ? 'GoHighLevel' : 'Meta'}</td>
+        <td data-l="Result"><span class="pill ${r.status === 'ok' ? 'blue' : 'red'}">${esc(r.status)}</span>
+          ${r.detail ? `<div class="hint">${esc(r.detail)}</div>` : ''}</td>
+        <td class="num" data-l="Rows">${r.rows_written}</td>
+      </tr>`).join('') + '</tbody></table></div>';
+  }
+}
+
+async function saveIntegration(provider) {
+  const cid = state.clientId;
+  const tokenEl = $(`#${provider}-token`);
+  const token = tokenEl.value.trim();
+
+  const row = { client_id: cid };
+  if (provider === 'ghl') {
+    row.ghl_location_id = $('#ghl-loc').value.trim() || null;
+    row.ghl_enabled = $('#ghl-on').checked;
+  } else {
+    row.meta_ad_account_id = $('#meta-acct').value.trim().replace(/^act_/, '') || null;
+    row.meta_enabled = $('#meta-on').checked;
+  }
+
+  const { error } = await sb.from('cz_integrations').upsert(row, { onConflict: 'client_id' });
+  if (error) return toast(error.message);
+
+  // the token goes through an RPC straight into Vault — it is never stored
+  // in a table the browser can read back
+  if (token) {
+    const { error: e2 } = await sb.rpc('cz_set_integration_secret', {
+      p_client: cid, p_provider: provider, p_secret: token,
+    });
+    if (e2) return toast(e2.message);
+    tokenEl.value = '';
+  }
+
+  await refreshIntegration();
+  toast(provider === 'ghl' ? 'GoHighLevel saved' : 'Meta saved');
+}
+
+async function refreshIntegration() {
+  const [it, runs] = await Promise.all([
+    sb.from('cz_integrations').select('*').eq('client_id', state.clientId).maybeSingle(),
+    sb.from('cz_sync_runs').select('*').eq('client_id', state.clientId)
+      .order('started_at', { ascending: false }).limit(8),
+  ]);
+  state.integration = it.data;
+  state.syncRuns = runs.data || [];
+  renderIntegrations();
+  hydrateIcons($('#view-integrations'));
+}
+
+function wireIntegrations() {
+  $('#form-ghl').onsubmit = (e) => { e.preventDefault(); saveIntegration('ghl'); };
+  $('#form-meta').onsubmit = (e) => { e.preventDefault(); saveIntegration('meta'); };
+
+  $('#form-lookback').onsubmit = async (e) => {
+    e.preventDefault();
+    const days = Number($('#int-lookback').value);
+    if (!Number.isFinite(days) || days < 1 || days > 365) return toast('Pick between 1 and 365 days.');
+    const { error } = await sb.from('cz_integrations')
+      .upsert({ client_id: state.clientId, lookback_days: days }, { onConflict: 'client_id' });
+    if (error) return toast(error.message);
+    await refreshIntegration();
+    toast('Sync window saved');
+  };
+
+  for (const provider of ['ghl', 'meta']) {
+    $(`#btn-${provider}-clear`).onclick = async () => {
+      const { error } = await sb.rpc('cz_clear_integration_secret', {
+        p_client: state.clientId, p_provider: provider,
+      });
+      if (error) return toast(error.message);
+      await refreshIntegration();
+      toast('Token removed');
+    };
+  }
+
+  $('#btn-sync').onclick = async () => {
+    const btn = $('#btn-sync');
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = 'Syncing…';
+    try {
+      const { data, error } = await sb.functions.invoke('cz-sync', {
+        body: { client_id: state.clientId },
+      });
+      if (error) throw error;
+      const outcome = data?.results?.[state.clientId] || {};
+      const bad = Object.entries(outcome).filter(([, v]) => String(v).startsWith('error'));
+      toast(bad.length ? `Sync finished with problems — see the log` : 'Sync complete');
+    } catch (e) {
+      toast('Sync failed: ' + (e.message || e));
+    }
+    await loadClientData();
+    renderAll();
+    btn.disabled = false;
+    btn.textContent = label;
+    hydrateIcons();
+  };
+}
+
 /* one path for changing view, shared by the tabs and the glance strip */
 function showView(view) {
   const tab = $(`#tabs .tab[data-view="${view}"]`);
@@ -442,6 +590,7 @@ function showView(view) {
 
 function wireUI() {
   $('#btn-signout').onclick = signOut;
+  wireIntegrations();
   $('#client-picker').onchange = (e) => selectClient(e.target.value);
 
   hydrateIcons();

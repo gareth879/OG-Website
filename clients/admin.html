@@ -7,7 +7,7 @@
 <title>Admin — OmniGrowth Client Zone</title>
 <link rel="icon" href="/logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="cz.css?v=8">
+<link rel="stylesheet" href="cz.css?v=9">
 </head>
 <body>
 <div class="shell">
@@ -34,6 +34,7 @@
       <button class="tab" data-view="invoices" data-ico="invoices">Invoices</button>
       <button class="tab" data-view="messages" data-ico="messages">Messages<span class="dot" id="dot-msgs" hidden>0</span></button>
       <button class="tab" data-view="metrics" data-ico="dashboard">Dashboard data</button>
+      <button class="tab" data-view="integrations" data-ico="link">Live data</button>
       <button class="tab" data-view="settings" data-ico="settings">Settings &amp; users</button>
     </nav>
   </div>
@@ -210,6 +211,69 @@
       </div>
     </section>
 
+    <!-- ================= INTEGRATIONS ================= -->
+    <section class="view" id="view-integrations">
+      <div class="view-head"><div><h1>LIVE DATA</h1>
+        <p>Connect GoHighLevel and Meta so the client's dashboard fills itself instead of you typing numbers in.</p></div>
+        <div class="spacer"></div>
+        <button class="btn sm" id="btn-sync" data-ico="spark">Sync now</button></div>
+
+      <div id="int-status"></div>
+
+      <div class="grid c2">
+        <div class="card">
+          <h2 class="card-head" data-ico="ghl" style="margin-bottom:6px">GOHIGHLEVEL</h2>
+          <p class="hint">
+            In GHL open the <strong>sub-account</strong> → Settings → Private Integrations → create a token with the
+            <code>opportunities.readonly</code> scope. The location ID is in that sub-account's URL.
+          </p>
+          <form id="form-ghl">
+            <div class="field"><label>Location ID</label><input id="ghl-loc" placeholder="ve9EPM428h8vShlRW1KT"></div>
+            <div class="field"><label>Private Integration Token</label>
+              <input id="ghl-token" type="password" autocomplete="off" placeholder="leave blank to keep the saved token">
+              <span class="hint" id="ghl-token-state"></span>
+            </div>
+            <label class="check"><input type="checkbox" id="ghl-on"> Pull opportunities for this client</label>
+            <div class="btn-row">
+              <button class="btn" type="submit" data-ico="check">Save</button>
+              <button class="btn ghost del" type="button" id="btn-ghl-clear" data-ico="trash">Remove token</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-head" data-ico="dashboard" style="margin-bottom:6px">META ADS</h2>
+          <p class="hint">
+            Needs a System User token from Business Manager with <code>ads_read</code>, and the app must pass
+            Business Verification. The ad account ID is the number after <code>act_</code>.
+          </p>
+          <form id="form-meta">
+            <div class="field"><label>Ad account ID</label><input id="meta-acct" placeholder="1234567890"></div>
+            <div class="field"><label>System User token</label>
+              <input id="meta-token" type="password" autocomplete="off" placeholder="leave blank to keep the saved token">
+              <span class="hint" id="meta-token-state"></span>
+            </div>
+            <label class="check"><input type="checkbox" id="meta-on"> Pull ad insights for this client</label>
+            <div class="btn-row">
+              <button class="btn" type="submit" data-ico="check">Save</button>
+              <button class="btn ghost del" type="button" id="btn-meta-clear" data-ico="trash">Remove token</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2 class="card-head" data-ico="clock" style="margin-bottom:6px">SYNC WINDOW &amp; HISTORY</h2>
+        <form id="form-lookback" class="row" style="align-items:flex-end;margin-bottom:8px">
+          <div class="field" style="max-width:220px"><label>Look back this many days</label>
+            <input id="int-lookback" type="number" min="1" max="365" value="30"></div>
+          <div class="field" style="max-width:180px"><label>&nbsp;</label>
+            <button class="btn ghost" type="submit" data-ico="check">Save window</button></div>
+        </form>
+        <div id="sync-log"></div>
+      </div>
+    </section>
+
     <!-- ================= SETTINGS ================= -->
     <section class="view" id="view-settings">
       <div class="view-head"><div><h1>SETTINGS &amp; USERS</h1>
@@ -264,6 +328,6 @@
   </main>
 </div>
 
-<script type="module" src="cz-admin.js?v=8"></script>
+<script type="module" src="cz-admin.js?v=9"></script>
 </body>
 </html>

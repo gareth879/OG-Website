@@ -5,9 +5,9 @@ import {
   sb, $, $$, el, esc, toast, money, fmtDate, fmtWhen, fmtNum,
   INVOICE_PILL, TODO_PILL, TODO_LABEL, RESOURCE_META, RESOURCE_ORDER,
   requireSession, loadProfile, signOut, invoiceUrl,
-} from './cz-lib.js?v=8';
-import { icon } from './cz-icons.js?v=8';
-import { logo } from './cz-logos.js?v=8';
+} from './cz-lib.js?v=9';
+import { icon } from './cz-icons.js?v=9';
+import { logo } from './cz-logos.js?v=9';
 
 const state = {
   profile: null,
@@ -20,6 +20,7 @@ const state = {
   invoices: [],
   metrics: [],
   threads: [],
+  leads: [],
   activeThread: null,
   messages: [],
 };
@@ -97,7 +98,7 @@ function fatal(msg) {
    ============================================================ */
 async function loadAll() {
   const cid = state.clientId;
-  const [client, settings, resources, todos, invoices, metrics, threads] = await Promise.all([
+  const [client, settings, resources, todos, invoices, metrics, threads, leads] = await Promise.all([
     sb.from('clients').select('id,name,slug,status').eq('id', cid).maybeSingle(),
     sb.from('cz_client_settings').select('*').eq('client_id', cid).maybeSingle(),
     sb.from('cz_resources').select('*').eq('client_id', cid).order('kind').order('sort_order'),
@@ -105,6 +106,8 @@ async function loadAll() {
     sb.from('cz_invoices').select('*').eq('client_id', cid).order('issue_date', { ascending: false }),
     sb.from('cz_metrics').select('*').eq('client_id', cid).order('period_end', { ascending: false }).order('sort_order'),
     sb.from('cz_threads').select('*').eq('client_id', cid).order('last_message_at', { ascending: false }),
+    sb.from('cz_leads').select('*').eq('client_id', cid)
+      .order('external_created_at', { ascending: false }).limit(500),
   ]);
 
   state.client = client.data;
@@ -114,6 +117,7 @@ async function loadAll() {
   state.invoices = invoices.data || [];
   state.metrics = metrics.data || [];
   state.threads = threads.data || [];
+  state.leads = leads.data || [];
 
   if (state.threads.length) await openThread(state.threads[0].id, false);
 }
@@ -126,6 +130,7 @@ function renderAll() {
   $('#who-email').textContent = state.profile.email || '';
   renderHome();
   renderDashboard();
+  renderPipeline();
   renderTasks();
   renderInvoices();
   renderThreadList();
@@ -199,15 +204,19 @@ function renderHome() {
 
   /* --- the portal's own sections --- */
   const appTiles = [
+    tile({ view: 'pipeline', ico: 'spark', tone: 'green', name: 'Pipeline',
+           sub: state.leads.length
+             ? `${state.leads.length} opportunit${state.leads.length === 1 ? 'y' : 'ies'}`
+             : 'Nothing generated yet' }),
     tile({ view: 'dashboard', ico: 'dashboard', tone: 'violet', name: 'Performance',
            sub: state.metrics.length ? 'Latest campaign numbers' : 'Being set up' }),
     tile({ view: 'tasks', ico: 'tasks', tone: 'amber', name: 'To-Do List',
            sub: open.length ? `${open.length} still open` : 'Nothing outstanding',
            badge: yours || 0 }),
-    tile({ view: 'invoices', ico: 'invoices', tone: 'green', name: 'Invoices',
+    tile({ view: 'invoices', ico: 'invoices', tone: 'blue', name: 'Invoices',
            sub: unpaid.length ? `${money(unpaidTotal, unpaid[0]?.currency || 'USD')} outstanding` : 'All settled',
            badge: unpaid.length || 0 }),
-    tile({ view: 'messages', ico: 'messages', tone: 'blue', name: 'Messages',
+    tile({ view: 'messages', ico: 'messages', tone: 'violet', name: 'Messages',
            sub: state.threads.length
              ? `${state.threads.length} conversation${state.threads.length === 1 ? '' : 's'}`
              : 'Talk to us directly' }),
@@ -228,6 +237,94 @@ function renderHome() {
   $$('#home-resources [data-goto]').forEach((a) => {
     a.onclick = (e) => { e.preventDefault(); switchView(a.dataset.goto); };
   });
+}
+
+/* ---------- pipeline ---------- */
+const WON = new Set(['won']);
+const LOST = new Set(['lost', 'abandoned']);
+
+function renderPipeline() {
+  const body = $('#pipe-body');
+  const leads = state.leads;
+
+  if (!leads.length) {
+    $('#pipe-sub').textContent = '';
+    body.innerHTML = `<div class="empty"><div class="big">No opportunities yet</div>
+      <p>As we generate and qualify leads for you, they will appear here with their stage and value.</p></div>`;
+    return;
+  }
+
+  const open = leads.filter((l) => !WON.has(l.status) && !LOST.has(l.status));
+  const won = leads.filter((l) => WON.has(l.status));
+  const cur = leads.find((l) => l.currency)?.currency || 'USD';
+  const sum = (rows) => rows.reduce((n, l) => n + Number(l.monetary_value || 0), 0);
+
+  // only claim a refresh time if we actually have one
+  const lastSync = leads.map((l) => l.synced_at).filter(Boolean).sort().at(-1);
+  $('#pipe-sub').textContent =
+    `${leads.length} opportunit${leads.length === 1 ? 'y' : 'ies'}`
+    + (lastSync ? ` · updated ${fmtWhen(lastSync)}` : '');
+
+  const stats = `
+    <div class="grid c4" style="margin-bottom:24px">
+      <div class="stat"><div class="k">Open</div><div class="v">${open.length}</div>
+        <div class="sub">${money(sum(open) * 100, cur)} in play</div></div>
+      <div class="stat"><div class="k">Won</div><div class="v">${won.length}</div>
+        <div class="sub">${money(sum(won) * 100, cur)} closed</div></div>
+      <div class="stat"><div class="k">Total generated</div><div class="v">${leads.length}</div>
+        <div class="sub">all time in this window</div></div>
+      <div class="stat"><div class="k">Average value</div>
+        <div class="v">${money(leads.length ? (sum(leads) / leads.length) * 100 : 0, cur)}</div>
+        <div class="sub">across every opportunity</div></div>
+    </div>`;
+
+  // group by stage, biggest stage first, so the shape of the funnel is visible
+  const byStage = new Map();
+  for (const l of leads) {
+    const key = l.stage_name || 'Unsorted';
+    if (!byStage.has(key)) byStage.set(key, []);
+    byStage.get(key).push(l);
+  }
+  const stages = [...byStage.entries()].sort((a, b) => b[1].length - a[1].length);
+  const widest = Math.max(...stages.map(([, rows]) => rows.length));
+
+  const funnel = `
+    <h2 class="group-head">${icon('dashboard', 20)}BY STAGE</h2>
+    <div class="card" style="margin-bottom:24px">
+      ${stages.map(([name, rows]) => `
+        <div class="stage-row">
+          <div class="stage-name">${esc(name)}</div>
+          <div class="stage-bar"><i style="width:${Math.round((rows.length / widest) * 100)}%"></i></div>
+          <div class="stage-n">${rows.length}</div>
+          <div class="stage-v">${money(sum(rows) * 100, cur)}</div>
+        </div>`).join('')}
+    </div>`;
+
+  const pill = (s) => WON.has(s) ? 'green' : LOST.has(s) ? 'grey' : 'blue';
+  const list = `
+    <h2 class="group-head">${icon('spark', 20)}OPPORTUNITIES</h2>
+    <div class="card">
+      <div class="table-wrap">
+        <table class="stack-table">
+          <thead><tr><th>Opportunity</th><th>Stage</th><th>Status</th>
+            <th class="num">Value</th><th>Created</th></tr></thead>
+          <tbody>
+            ${leads.slice(0, 100).map((l) => `
+              <tr>
+                <td data-l="Opportunity"><strong>${esc(l.name)}</strong>
+                  ${l.contact_name ? `<div class="sub-line">${esc(l.contact_name)}</div>` : ''}</td>
+                <td data-l="Stage">${esc(l.stage_name || '—')}</td>
+                <td data-l="Status"><span class="pill ${pill(l.status)}">${esc(l.status || 'open')}</span></td>
+                <td class="num" data-l="Value">${money(Number(l.monetary_value || 0) * 100, l.currency || cur)}</td>
+                <td data-l="Created">${l.external_created_at ? esc(fmtDate(l.external_created_at)) : '—'}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      ${leads.length > 100 ? `<p class="sub-line" style="margin-top:12px">Showing the 100 most recent of ${leads.length}.</p>` : ''}
+    </div>`;
+
+  body.innerHTML = stats + funnel + list;
 }
 
 /* ---------- dashboard ---------- */

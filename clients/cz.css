@@ -156,6 +156,29 @@ main { flex: 1; padding: 36px 0 80px; }
 .res-card p { font-size: 13px; color: var(--dim); }
 .res-card .go { margin-top: auto; font-size: 12px; color: var(--blue); font-weight: 600; letter-spacing: .5px; }
 
+/* ---------------- pipeline ---------------- */
+.stage-row {
+  display: grid; grid-template-columns: minmax(120px, 1.4fr) 3fr auto minmax(80px, auto);
+  align-items: center; gap: 14px; padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+.stage-row:last-child { border-bottom: 0; }
+.stage-name { font-size: 14px; overflow-wrap: anywhere; }
+.stage-bar { height: 8px; border-radius: 6px; background: rgba(255,255,255,.07); overflow: hidden; }
+.stage-bar i {
+  display: block; height: 100%; border-radius: 6px;
+  background: linear-gradient(90deg, var(--blue), var(--purple));
+}
+.stage-n { font-family: 'Bebas Neue', sans-serif; font-size: 21px; line-height: 1; min-width: 26px; text-align: right; }
+.stage-v { font-size: 13px; color: var(--dim); text-align: right; white-space: nowrap; }
+.sub-line { font-size: 12px; color: var(--dimmer); margin-top: 3px; }
+
+@media (max-width: 620px) {
+  /* the bar is decoration; on a phone the numbers matter more */
+  .stage-row { grid-template-columns: 1fr auto auto; gap: 10px; }
+  .stage-bar { display: none; }
+}
+
 /* ---------------- admin: headings, buttons, glance ---------------- */
 .card-head {
   font-size: 20px; display: flex; align-items: center; gap: 10px;
@@ -164,6 +187,10 @@ main { flex: 1; padding: 36px 0 80px; }
 
 /* every button that carries an icon lines it up with the label */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+/* keep labels on one line where there is room, but never at the cost of
+   pushing a phone screen sideways — the mobile block releases this */
+@media (min-width: 621px) { .btn { white-space: nowrap; } }
+.btn { max-width: 100%; }
 .btn svg { flex: none; opacity: .85; }
 /* a delete in a list is a quiet ghost until you reach for it — .btn.danger
    (solid red) is reserved for a deliberate, prominent destructive action */
@@ -446,6 +473,27 @@ tbody tr:hover { background: rgba(255,255,255,.02); }
 .notice { padding: 11px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; }
 .notice.err { background: rgba(255,66,20,.12); border: 1px solid rgba(255,66,20,.4); color: #ffb4a0; }
 .notice.ok  { background: rgba(22,199,132,.12); border: 1px solid rgba(22,199,132,.4); color: #7ff0c0; }
+.notice.warn{ background: rgba(247,181,0,.12); border: 1px solid rgba(247,181,0,.4); color: #ffdf95; }
+.notice:not(.ok):not(.err):not(.warn) {
+  background: var(--surface); border: 1px solid var(--line); color: var(--dim);
+}
+
+/* small explanatory copy under a field or heading */
+.hint { display: block; font-size: 12.5px; color: var(--dimmer); line-height: 1.5; margin-bottom: 14px; }
+.field .hint { margin: 6px 0 0; }
+.hint code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+  background: rgba(255,255,255,.07); border: 1px solid var(--line);
+  padding: 1px 5px; border-radius: 5px; color: var(--dim);
+}
+
+.check {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; color: var(--dim); margin-bottom: 16px; cursor: pointer;
+}
+.check input { width: auto; min-height: 0; }
+
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
 
 .empty { text-align: center; padding: 56px 20px; color: var(--dimmer); }
 .empty .big { font-family: 'Bebas Neue', sans-serif; font-size: 26px; color: var(--dim); margin-bottom: 6px; }

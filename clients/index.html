@@ -7,7 +7,7 @@
 <title>Client Zone — OmniGrowth</title>
 <link rel="icon" href="/logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="cz.css?v=8">
+<link rel="stylesheet" href="cz.css?v=9">
 </head>
 <body>
 <div class="shell">
@@ -30,6 +30,7 @@
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="home" data-ico="home">Home</button>
       <button class="tab" data-view="dashboard" data-ico="dashboard">Dashboard</button>
+      <button class="tab" data-view="pipeline" data-ico="spark">Pipeline</button>
       <button class="tab" data-view="tasks" data-ico="tasks">To-Do<span class="dot" id="dot-tasks" hidden>0</span></button>
       <button class="tab" data-view="invoices" data-ico="invoices">Invoices</button>
       <button class="tab" data-view="messages" data-ico="messages">Messages<span class="dot" id="dot-msgs" hidden>0</span></button>
@@ -60,6 +61,17 @@
         </div>
       </div>
       <div id="dash-body"></div>
+    </section>
+
+    <!-- ================= PIPELINE ================= -->
+    <section class="view" id="view-pipeline">
+      <div class="view-head">
+        <div>
+          <h1>PIPELINE</h1>
+          <p id="pipe-sub">The opportunities we have generated for you.</p>
+        </div>
+      </div>
+      <div id="pipe-body"></div>
     </section>
 
     <!-- ================= TASKS ================= -->
@@ -110,6 +122,6 @@
   </main>
 </div>
 
-<script type="module" src="cz-app.js?v=8"></script>
+<script type="module" src="cz-app.js?v=9"></script>
 </body>
 </html>
