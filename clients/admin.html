@@ -7,7 +7,7 @@
 <title>Admin — OmniGrowth Client Zone</title>
 <link rel="icon" href="/logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="cz.css?v=7">
+<link rel="stylesheet" href="cz.css?v=8">
 </head>
 <body>
 <div class="shell">
@@ -19,10 +19,10 @@
         <span class="pill blue">Admin</span>
       </a>
       <div class="who">
-        <select id="client-picker" style="width:auto;min-width:220px"></select>
-        <a class="btn ghost sm" id="link-preview" target="_blank" rel="noopener">Preview zone</a>
-        <button class="btn ghost sm" id="btn-new-client">+ Client</button>
-        <button class="btn ghost sm" id="btn-signout">Sign out</button>
+        <span class="picker" id="client-picker-wrap"><select id="client-picker" style="width:auto;min-width:200px"></select></span>
+        <a class="btn ghost sm" id="link-preview" data-ico="eye" target="_blank" rel="noopener">Preview zone</a>
+        <button class="btn ghost sm" id="btn-new-client" data-ico="building">New client</button>
+        <button class="btn ghost sm" id="btn-signout" data-ico="signout">Sign out</button>
       </div>
     </div>
   </header>
@@ -40,6 +40,7 @@
 
   <main class="wrap">
     <div class="loader" id="boot">Loading admin console…</div>
+    <div class="glance" id="glance" hidden></div>
 
     <!-- ================= LINKS ================= -->
     <section class="view" id="view-links">
@@ -47,7 +48,7 @@
         <p>Drive folders, creatives, meeting recordings — anything the client should reach in one click.</p></div></div>
       <div class="grid c2">
         <div class="card">
-          <h2 style="font-size:20px;margin-bottom:14px">ADD A LINK</h2>
+          <h2 class="card-head" data-ico="plus" style="margin-bottom:14px">ADD A LINK</h2>
           <form id="form-res">
             <div class="row">
               <div class="field"><label>Type</label>
@@ -63,7 +64,7 @@
             </div>
             <div class="field"><label>URL</label><input id="res-url" type="url" required placeholder="https://drive.google.com/..."></div>
             <div class="field"><label>Description (optional)</label><input id="res-desc" placeholder="Static and video assets for the current flight"></div>
-            <button class="btn" type="submit">Add link</button>
+            <button class="btn" type="submit" data-ico="plus">Add link</button>
           </form>
         </div>
         <div class="card"><div id="res-list"></div></div>
@@ -76,7 +77,7 @@
         <p>Assign items to your team or to the client.</p></div></div>
       <div class="grid c2">
         <div class="card">
-          <h2 style="font-size:20px;margin-bottom:14px">ADD A TASK</h2>
+          <h2 class="card-head" data-ico="plus" style="margin-bottom:14px">ADD A TASK</h2>
           <form id="form-todo">
             <div class="field"><label>Title</label><input id="todo-title" required placeholder="Approve October ad creative"></div>
             <div class="field"><label>Detail (optional)</label><textarea id="todo-detail" rows="2"></textarea></div>
@@ -85,7 +86,7 @@
                 <select id="todo-owner"><option value="omnigrowth">OmniGrowth</option><option value="client">Client</option></select></div>
               <div class="field"><label>Due date</label><input id="todo-due" type="date"></div>
             </div>
-            <button class="btn" type="submit">Add task</button>
+            <button class="btn" type="submit" data-ico="plus">Add task</button>
           </form>
         </div>
         <div class="card"><div id="todo-list"></div></div>
@@ -97,10 +98,10 @@
       <div class="view-head"><div><h1>INVOICES</h1>
         <p>Generate from the client's template, or upload a PDF you produced elsewhere.</p></div>
         <div class="spacer"></div>
-        <button class="btn ghost sm" id="btn-csv">Export CSV</button></div>
+        <button class="btn ghost sm" id="btn-csv" data-ico="download">Export CSV</button></div>
 
       <div class="card" style="margin-bottom:16px">
-        <h2 style="font-size:20px;margin-bottom:6px">GENERATE INVOICE</h2>
+        <h2 class="card-head" data-ico="invoices" style="margin-bottom:6px">GENERATE INVOICE</h2>
         <p style="font-size:13px;color:var(--dim);margin-bottom:14px">
           Creates a numbered PDF in your existing layout and files it as a <strong>draft</strong>.
           Clients cannot see drafts — set it to Sent when you're happy.
@@ -122,9 +123,9 @@
             <input type="checkbox" id="gen-recurring" style="width:auto" checked> Recurring monthly retainer
           </label>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button class="btn" type="submit" id="btn-gen">Generate invoice</button>
-            <button class="btn ghost" type="button" id="btn-gen-save">Save template only</button>
-            <button class="btn ghost" type="button" id="btn-gen-preview">Preview PDF</button>
+            <button class="btn" type="submit" id="btn-gen" data-ico="spark">Generate invoice</button>
+            <button class="btn ghost" type="button" id="btn-gen-save" data-ico="check">Save template only</button>
+            <button class="btn ghost" type="button" id="btn-gen-preview" data-ico="eye">Preview PDF</button>
           </div>
         </form>
         <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:16px">
@@ -132,13 +133,13 @@
           <p style="font-size:13px;color:var(--dim);margin-bottom:12px">
             Generates a draft for every recurring client that hasn't been invoiced for the period yet.
           </p>
-          <button class="btn ghost sm" type="button" id="btn-batch">Generate drafts for all recurring clients</button>
+          <button class="btn ghost sm" type="button" id="btn-batch" data-ico="clock">Generate drafts for all recurring clients</button>
           <div id="batch-out" style="margin-top:12px"></div>
         </div>
       </div>
 
       <div class="card" style="margin-bottom:16px">
-        <h2 style="font-size:20px;margin-bottom:14px">NEW INVOICE</h2>
+        <h2 class="card-head" data-ico="upload" style="margin-bottom:14px">NEW INVOICE</h2>
         <form id="form-inv">
           <div class="row">
             <div class="field"><label>Invoice number</label><input id="inv-number" required placeholder="OG-2026-014"></div>
@@ -156,7 +157,7 @@
             <div class="field"><label>PDF file</label><input id="inv-file" type="file" accept="application/pdf"></div>
             <div class="field"><label>Note (optional)</label><input id="inv-notes" placeholder="September retainer"></div>
           </div>
-          <button class="btn" type="submit" id="btn-inv">Save invoice</button>
+          <button class="btn" type="submit" id="btn-inv" data-ico="upload">Save invoice</button>
         </form>
       </div>
       <div class="card"><div id="inv-list"></div></div>
@@ -166,7 +167,7 @@
     <section class="view" id="view-messages">
       <div class="view-head"><div><h1>MESSAGES</h1><p>Reply to clients directly.</p></div>
         <div class="spacer"></div>
-        <button class="btn sm" id="btn-new-thread">+ New conversation</button></div>
+        <button class="btn sm" id="btn-new-thread" data-ico="plus">New conversation</button></div>
       <div class="msg-layout">
         <aside class="thread-list" id="thread-list"></aside>
         <div class="msg-pane">
@@ -185,7 +186,7 @@
         <p>Enter the numbers for a reporting period. These render as the client's performance dashboard.</p></div></div>
       <div class="grid c2">
         <div class="card">
-          <h2 style="font-size:20px;margin-bottom:14px">ADD / UPDATE A METRIC</h2>
+          <h2 class="card-head" data-ico="dashboard" style="margin-bottom:14px">ADD / UPDATE A METRIC</h2>
           <form id="form-metric">
             <div class="row">
               <div class="field"><label>Channel</label>
@@ -202,7 +203,7 @@
               <div class="field"><label>Target (optional)</label><input id="m-target" type="number" step="any"></div>
               <div class="field"><label>Unit</label><input id="m-unit" placeholder="% or R or blank"></div>
             </div>
-            <button class="btn" type="submit">Save metric</button>
+            <button class="btn" type="submit" data-ico="check">Save metric</button>
           </form>
         </div>
         <div class="card"><div id="metric-list"></div></div>
@@ -215,15 +216,15 @@
         <p>Portal welcome message and who can log in for this client.</p></div></div>
       <div class="grid c2">
         <div class="card">
-          <h2 style="font-size:20px;margin-bottom:14px">PORTAL SETTINGS</h2>
+          <h2 class="card-head" data-ico="settings" style="margin-bottom:14px">PORTAL SETTINGS</h2>
           <form id="form-settings">
             <div class="field"><label>Account manager</label><input id="set-am" placeholder="Gareth Foley"></div>
             <div class="field"><label>Welcome note</label><textarea id="set-welcome" rows="4" placeholder="Shown at the top of their home page."></textarea></div>
-            <button class="btn" type="submit">Save settings</button>
+            <button class="btn" type="submit" data-ico="check">Save settings</button>
           </form>
         </div>
         <div class="card">
-          <h2 style="font-size:20px;margin-bottom:6px">USER ACCESS</h2>
+          <h2 class="card-head" data-ico="users" style="margin-bottom:6px">USER ACCESS</h2>
           <p style="font-size:13px;color:var(--dim);margin-bottom:14px">
             Invite the person in Supabase → Authentication → Users → <em>Invite user</em>.
             Once they appear below, attach them to a client here.
@@ -233,7 +234,7 @@
       </div>
 
       <div class="card" style="margin-top:16px">
-        <h2 style="font-size:20px;margin-bottom:6px">INVOICE DETAILS</h2>
+        <h2 class="card-head" data-ico="building" style="margin-bottom:6px">INVOICE DETAILS</h2>
         <p style="font-size:13px;color:var(--dim);margin-bottom:14px">
           Applies to every invoice you generate. Existing invoices keep the details they were issued with.
         </p>
@@ -256,13 +257,13 @@
             <div class="field"><label>Next invoice number</label><input id="bl-next" type="number" min="1"></div>
             <div class="field"><label>Days before overdue</label><input id="bl-overdue" type="number" min="0"></div>
           </div>
-          <button class="btn" type="submit">Save invoice details</button>
+          <button class="btn" type="submit" data-ico="check">Save invoice details</button>
         </form>
       </div>
     </section>
   </main>
 </div>
 
-<script type="module" src="cz-admin.js?v=7"></script>
+<script type="module" src="cz-admin.js?v=8"></script>
 </body>
 </html>

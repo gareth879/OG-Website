@@ -5,9 +5,9 @@ import {
   sb, $, $$, el, esc, toast, money, fmtDate, fmtWhen, fmtNum,
   INVOICE_PILL, TODO_PILL, TODO_LABEL, RESOURCE_META, RESOURCE_ORDER,
   requireSession, loadProfile, signOut, invoiceUrl,
-} from './cz-lib.js?v=7';
-import { icon } from './cz-icons.js?v=7';
-import { logo } from './cz-logos.js?v=7';
+} from './cz-lib.js?v=8';
+import { icon } from './cz-icons.js?v=8';
+import { logo } from './cz-logos.js?v=8';
 
 const state = {
   profile: null,

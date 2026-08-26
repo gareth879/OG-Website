@@ -5,12 +5,13 @@ import {
   sb, $, $$, esc, toast, money, fmtDate, fmtWhen, fmtNum,
   INVOICE_PILL, TODO_PILL, TODO_LABEL, RESOURCE_META,
   requireSession, loadProfile, signOut, invoiceUrl,
-} from './cz-lib.js?v=7';
+} from './cz-lib.js?v=8';
 import {
   loadBillingSettings, loadTemplate, saveTemplate, describePeriod,
   generateInvoice, generateMonthlyBatch, downloadPdfLocally, invoicesCsv, downloadCsv,
-} from './cz-billing.js?v=7';
-import { icon } from './cz-icons.js?v=7';
+} from './cz-billing.js?v=8';
+import { icon } from './cz-icons.js?v=8';
+import { logo } from './cz-logos.js?v=8';
 
 const state = {
   profile: null,
@@ -116,12 +117,70 @@ async function loadClientData() {
 function renderAll() {
   renderResources(); renderTodos(); renderInvoices(); renderMetrics();
   renderThreadList(); renderMessages(); renderSettings(); renderUsers(); renderBadges();
-  renderGenForm(); renderBillingForm();
+  renderGenForm(); renderBillingForm(); renderGlance();
+  hydrateIcons();
+}
+
+/* Any element carrying data-ico gets its glyph injected once. Re-rendered
+   lists call this again; the svg check keeps it idempotent. */
+function hydrateIcons(root = document) {
+  root.querySelectorAll('[data-ico]').forEach((n) => {
+    if (n.querySelector('svg')) return;
+    const size = n.classList.contains('card-head') ? 20 : n.classList.contains('sm') ? 15 : 16;
+    n.insertAdjacentHTML('afterbegin', icon(n.dataset.ico, size));
+  });
+}
+
+/* What needs your attention on this client, before you go looking for it. */
+function renderGlance() {
+  const box = $('#glance');
+  if (!state.clientId) { box.hidden = true; return; }
+
+  const openTasks = state.todos.filter((t) => t.status !== 'done');
+  const waiting = openTasks.filter((t) => t.owner === 'client').length;
+  const drafts = state.invoices.filter((i) => i.status === 'draft').length;
+  const unpaid = state.invoices.filter((i) => i.status === 'sent' || i.status === 'overdue');
+  const overdue = state.invoices.filter((i) => i.status === 'overdue').length;
+  const unpaidTotal = unpaid.reduce((n, i) => n + Number(i.amount_cents || 0), 0);
+  const cur = unpaid[0]?.currency || 'USD';
+  const period = state.metrics[0]?.period_end;
+
+  const cell = (ico, tone, value, label, note, view) => `
+    <button class="glance-cell" data-goto="${view}">
+      <span class="glance-ico ${tone}" data-ico="${ico}"></span>
+      <span class="glance-txt">
+        <span class="glance-v">${esc(String(value))}</span>
+        <span class="glance-k">${esc(label)}</span>
+        <span class="glance-n">${esc(note)}</span>
+      </span>
+    </button>`;
+
+  box.hidden = false;
+  box.innerHTML =
+    cell('tasks', 'amber', openTasks.length, 'Open tasks',
+         waiting ? `${waiting} with the client` : 'none with the client', 'tasks') +
+    cell('invoices', overdue ? 'red' : 'green', money(unpaidTotal, cur), 'Outstanding',
+         overdue ? `${overdue} overdue` : `${unpaid.length} unpaid`, 'invoices') +
+    cell('upload', drafts ? 'blue' : 'grey', drafts, 'Draft invoices',
+         drafts ? 'not visible to client yet' : 'nothing pending', 'invoices') +
+    cell('dashboard', period ? 'violet' : 'grey', state.metrics.length, 'Metrics on file',
+         period ? `to ${fmtDate(period)}` : 'no reporting period yet', 'metrics');
+
+  $$('#glance [data-goto]').forEach((b) => b.onclick = () => showView(b.dataset.goto));
+  hydrateIcons(box);
 }
 
 /* ============================================================
    LINKS
    ============================================================ */
+/* the same mark the client will see on their tile, so what you pick here is
+   what they get — no guessing from the admin side */
+function resGlyph(r) {
+  const brand = r.kind === 'drive' ? 'drive' : r.kind === 'ghl' ? 'ghl' : null;
+  if (brand) return `<span class="res-ico sm brand">${logo(brand)}</span>`;
+  return `<span class="res-ico sm">${icon(RESOURCE_META[r.kind].icon, 18)}</span>`;
+}
+
 function renderResources() {
   const box = $('#res-list');
   if (!state.resources.length) {
@@ -131,13 +190,13 @@ function renderResources() {
   box.innerHTML = state.resources.map((r) => `
     <div class="todo">
       <div class="todo-body">
-        <div class="todo-title"><span class="res-ico sm">${icon(RESOURCE_META[r.kind].icon, 18)}</span>${esc(r.label)}<span class="pill blue" style="margin-left:8px">${esc(RESOURCE_META[r.kind].title)}</span></div>
+        <div class="todo-title">${resGlyph(r)}${esc(r.label)}<span class="pill blue" style="margin-left:8px">${esc(RESOURCE_META[r.kind].title)}</span></div>
         <div class="todo-detail"><a href="${esc(r.url)}" target="_blank" rel="noopener" style="color:var(--blue)">${esc(r.url.slice(0, 60))}${r.url.length > 60 ? '…' : ''}</a></div>
         ${r.description ? `<div class="todo-detail">${esc(r.description)}</div>` : ''}
         <div class="todo-meta">
           <span class="pill ${r.is_active ? 'blue' : 'grey'}">${r.is_active ? 'Visible' : 'Hidden'}</span>
-          <button class="btn ghost sm" data-res-toggle="${r.id}">${r.is_active ? 'Hide' : 'Show'}</button>
-          <button class="btn ghost sm" data-res-del="${r.id}">Delete</button>
+          <button class="btn ghost sm" data-ico="${r.is_active ? 'eyeoff' : 'eye'}" data-res-toggle="${r.id}">${r.is_active ? 'Hide' : 'Show'}</button>
+          <button class="btn ghost sm del" data-ico="trash" data-res-del="${r.id}">Delete</button>
         </div>
       </div>
     </div>`).join('');
@@ -177,7 +236,7 @@ function renderTodos() {
           <select data-todo-status="${t.id}" class="mini-select" style="width:auto">
             ${Object.keys(TODO_LABEL).map((s) => `<option value="${s}" ${t.status === s ? 'selected' : ''}>${TODO_LABEL[s]}</option>`).join('')}
           </select>
-          <button class="btn ghost sm" data-todo-del="${t.id}">Delete</button>
+          <button class="btn ghost sm del" data-ico="trash" data-todo-del="${t.id}">Delete</button>
         </div>
       </div>
     </div>`).join('');
@@ -220,8 +279,8 @@ function renderInvoices() {
         </select></td>
         <td class="num">${money(i.amount_cents, i.currency)}</td>
         <td class="num">
-          ${i.pdf_path ? `<button class="btn ghost sm" data-pdf="${esc(i.pdf_path)}">PDF</button>` : '<span class="pill grey">No file</span>'}
-          <button class="btn ghost sm" data-inv-del="${i.id}">Delete</button>
+          ${i.pdf_path ? `<button class="btn ghost sm" data-ico="download" data-pdf="${esc(i.pdf_path)}">PDF</button>` : '<span class="pill grey">No file</span>'}
+          <button class="btn ghost sm del" data-ico="trash" data-inv-del="${i.id}">Delete</button>
         </td>
       </tr>`).join('')}
     </tbody></table>`;
@@ -369,20 +428,25 @@ function renderUsers() {
 /* ============================================================
    UI WIRING
    ============================================================ */
+/* one path for changing view, shared by the tabs and the glance strip */
+function showView(view) {
+  const tab = $(`#tabs .tab[data-view="${view}"]`);
+  const pane = $('#view-' + view);
+  if (!tab || !pane) return;
+  $$('#tabs .tab').forEach((t) => t.classList.remove('active'));
+  $$('.view').forEach((v) => v.classList.remove('active'));
+  tab.classList.add('active');
+  pane.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function wireUI() {
   $('#btn-signout').onclick = signOut;
   $('#client-picker').onchange = (e) => selectClient(e.target.value);
 
-  $$('#tabs .tab[data-ico]').forEach((tab) => {
-    if (!tab.querySelector('svg')) tab.insertAdjacentHTML('afterbegin', icon(tab.dataset.ico, 17));
-  });
+  hydrateIcons();
 
-  $$('#tabs .tab').forEach((tab) => tab.onclick = () => {
-    $$('#tabs .tab').forEach((t) => t.classList.remove('active'));
-    $$('.view').forEach((v) => v.classList.remove('active'));
-    tab.classList.add('active');
-    $('#view-' + tab.dataset.view).classList.add('active');
-  });
+  $$('#tabs .tab').forEach((tab) => tab.onclick = () => showView(tab.dataset.view));
 
   /* ---- new client ---- */
   $('#btn-new-client').onclick = async () => {

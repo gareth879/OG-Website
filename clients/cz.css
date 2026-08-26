@@ -156,6 +156,60 @@ main { flex: 1; padding: 36px 0 80px; }
 .res-card p { font-size: 13px; color: var(--dim); }
 .res-card .go { margin-top: auto; font-size: 12px; color: var(--blue); font-weight: 600; letter-spacing: .5px; }
 
+/* ---------------- admin: headings, buttons, glance ---------------- */
+.card-head {
+  font-size: 20px; display: flex; align-items: center; gap: 10px;
+}
+.card-head svg { flex: none; color: var(--blue); opacity: .9; }
+
+/* every button that carries an icon lines it up with the label */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn svg { flex: none; opacity: .85; }
+/* a delete in a list is a quiet ghost until you reach for it — .btn.danger
+   (solid red) is reserved for a deliberate, prominent destructive action */
+.btn.ghost.del:hover {
+  border-color: rgba(255, 66, 20, .55); color: #ff9878;
+  background: rgba(255, 66, 20, .08);
+}
+
+.picker { position: relative; display: inline-flex; align-items: center; }
+.picker select { padding-left: 12px; }
+
+.res-ico.sm.brand { background: #fff; border-color: rgba(255,255,255,.7); padding: 3px; }
+.res-ico.sm.brand svg { width: 100%; height: 100%; }
+
+/* at-a-glance strip: what needs attention on this client */
+.glance {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px; margin-bottom: 24px;
+}
+.glance-cell {
+  display: flex; align-items: center; gap: 14px; text-align: left;
+  padding: 16px 18px; cursor: pointer;
+  background: var(--surface); background-image: var(--sheen);
+  border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--lift);
+  transition: transform .2s, border-color .2s, background-color .2s;
+}
+.glance-cell:hover { transform: translateY(-2px); border-color: var(--line-strong); background-color: var(--surface-2); }
+.glance-ico {
+  display: grid; place-items: center; flex: none;
+  width: 44px; height: 44px; border-radius: 13px;
+  color: var(--blue); background: rgba(26,110,255,.14); border: 1px solid rgba(26,110,255,.3);
+}
+.glance-ico svg { width: 22px; height: 22px; }
+.glance-ico.amber  { color: var(--amber); background: rgba(247,181,0,.14);  border-color: rgba(247,181,0,.32); }
+.glance-ico.green  { color: var(--green); background: rgba(22,199,132,.14); border-color: rgba(22,199,132,.32); }
+.glance-ico.red    { color: #ff7a55;      background: rgba(255,66,20,.14);  border-color: rgba(255,66,20,.34); }
+.glance-ico.violet { color: #a78bfa;      background: rgba(124,58,237,.16); border-color: rgba(124,58,237,.34); }
+.glance-ico.grey   { color: var(--dim);   background: rgba(255,255,255,.05); border-color: var(--line); }
+.glance-txt { display: flex; flex-direction: column; min-width: 0; }
+.glance-v { font-family: 'Bebas Neue', sans-serif; font-size: 27px; line-height: 1.05; }
+.glance-k {
+  font-family: 'Barlow Condensed', sans-serif; text-transform: uppercase;
+  letter-spacing: 1px; font-size: 12px; color: var(--dim);
+}
+.glance-n { font-size: 12px; color: var(--dimmer); overflow-wrap: anywhere; }
+
 /* ---------------- operator preview banner ---------------- */
 .preview-bar {
   position: sticky; top: 0; z-index: 50;
@@ -416,6 +470,11 @@ tbody tr:hover { background: rgba(255,255,255,.02); }
   .grid.c2, .grid.c3, .grid.c4 { grid-template-columns: 1fr; }
   /* tiles stay two-up on a phone — one-up wastes the screen */
   .launcher { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .glance-cell { padding: 13px 12px; gap: 11px; }
+  .glance-ico { width: 38px; height: 38px; border-radius: 11px; }
+  .glance-ico svg { width: 19px; height: 19px; }
+  .glance-v { font-size: 23px; }
   .tile { min-height: 152px; padding: 16px 14px 14px; border-radius: 18px; }
   .tile-ico { width: 54px; height: 54px; border-radius: 16px; margin-bottom: 11px; }
   .tile-ico svg { width: 26px; height: 26px; }
