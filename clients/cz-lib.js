@@ -84,12 +84,16 @@ export const TODO_LABEL = {
 };
 
 export const RESOURCE_META = {
-  drive:      { icon: '📁', title: 'Shared Drive' },
-  creatives:  { icon: '🎨', title: 'Creatives' },
-  recordings: { icon: '🎥', title: 'Meeting Recordings' },
-  report:     { icon: '📊', title: 'Reports' },
-  other:      { icon: '🔗', title: 'Links' },
+  drive:      { icon: 'drive',      title: 'Google Shared Folder' },
+  ghl:        { icon: 'ghl',        title: 'GHL Portal' },
+  creatives:  { icon: 'creatives',  title: 'Creatives' },
+  recordings: { icon: 'recordings', title: 'Meeting Recordings' },
+  report:     { icon: 'report',     title: 'Reports' },
+  other:      { icon: 'other',      title: 'Links' },
 };
+
+/* display order for the client's home page */
+export const RESOURCE_ORDER = ['drive', 'ghl', 'creatives', 'recordings', 'report', 'other'];
 
 /* ---------- session ---------- */
 export async function requireSession() {

@@ -5,11 +5,12 @@ import {
   sb, $, $$, esc, toast, money, fmtDate, fmtWhen, fmtNum,
   INVOICE_PILL, TODO_PILL, TODO_LABEL, RESOURCE_META,
   requireSession, loadProfile, signOut, invoiceUrl,
-} from './cz-lib.js';
+} from './cz-lib.js?v=5';
 import {
   loadBillingSettings, loadTemplate, saveTemplate, describePeriod,
   generateInvoice, generateMonthlyBatch, downloadPdfLocally, invoicesCsv, downloadCsv,
-} from './cz-billing.js';
+} from './cz-billing.js?v=5';
+import { icon } from './cz-icons.js?v=5';
 
 const state = {
   profile: null,
@@ -129,7 +130,7 @@ function renderResources() {
   box.innerHTML = state.resources.map((r) => `
     <div class="todo">
       <div class="todo-body">
-        <div class="todo-title">${esc(r.label)}<span class="pill blue" style="margin-left:8px">${esc(RESOURCE_META[r.kind].title)}</span></div>
+        <div class="todo-title"><span class="res-ico sm">${icon(RESOURCE_META[r.kind].icon, 18)}</span>${esc(r.label)}<span class="pill blue" style="margin-left:8px">${esc(RESOURCE_META[r.kind].title)}</span></div>
         <div class="todo-detail"><a href="${esc(r.url)}" target="_blank" rel="noopener" style="color:var(--blue)">${esc(r.url.slice(0, 60))}${r.url.length > 60 ? '…' : ''}</a></div>
         ${r.description ? `<div class="todo-detail">${esc(r.description)}</div>` : ''}
         <div class="todo-meta">
@@ -370,6 +371,10 @@ function renderUsers() {
 function wireUI() {
   $('#btn-signout').onclick = signOut;
   $('#client-picker').onchange = (e) => selectClient(e.target.value);
+
+  $$('#tabs .tab[data-ico]').forEach((tab) => {
+    if (!tab.querySelector('svg')) tab.insertAdjacentHTML('afterbegin', icon(tab.dataset.ico, 17));
+  });
 
   $$('#tabs .tab').forEach((tab) => tab.onclick = () => {
     $$('#tabs .tab').forEach((t) => t.classList.remove('active'));

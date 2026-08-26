@@ -7,7 +7,7 @@
 <title>Admin — OmniGrowth Client Zone</title>
 <link rel="icon" href="/logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="cz.css?v=4">
+<link rel="stylesheet" href="cz.css?v=5">
 </head>
 <body>
 <div class="shell">
@@ -28,12 +28,12 @@
 
   <div class="wrap">
     <nav class="tabs" id="tabs">
-      <button class="tab active" data-view="links">Links</button>
-      <button class="tab" data-view="tasks">To-Do</button>
-      <button class="tab" data-view="invoices">Invoices</button>
-      <button class="tab" data-view="messages">Messages<span class="dot" id="dot-msgs" hidden>0</span></button>
-      <button class="tab" data-view="metrics">Dashboard data</button>
-      <button class="tab" data-view="settings">Settings &amp; users</button>
+      <button class="tab active" data-view="links" data-ico="drive">Links</button>
+      <button class="tab" data-view="tasks" data-ico="tasks">To-Do</button>
+      <button class="tab" data-view="invoices" data-ico="invoices">Invoices</button>
+      <button class="tab" data-view="messages" data-ico="messages">Messages<span class="dot" id="dot-msgs" hidden>0</span></button>
+      <button class="tab" data-view="metrics" data-ico="dashboard">Dashboard data</button>
+      <button class="tab" data-view="settings" data-ico="settings">Settings &amp; users</button>
     </nav>
   </div>
 
@@ -51,7 +51,8 @@
             <div class="row">
               <div class="field"><label>Type</label>
                 <select id="res-kind">
-                  <option value="drive">Shared Drive</option>
+                  <option value="drive">Google Shared Folder</option>
+                  <option value="ghl">GHL Portal</option>
                   <option value="creatives">Creatives</option>
                   <option value="recordings">Meeting recording</option>
                   <option value="report">Report</option>
@@ -261,6 +262,6 @@
   </main>
 </div>
 
-<script type="module" src="cz-admin.js?v=4"></script>
+<script type="module" src="cz-admin.js?v=5"></script>
 </body>
 </html>

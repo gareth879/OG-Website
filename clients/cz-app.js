@@ -3,9 +3,10 @@
 // ============================================================
 import {
   sb, $, $$, el, esc, toast, money, fmtDate, fmtWhen, fmtNum,
-  INVOICE_PILL, TODO_PILL, TODO_LABEL, RESOURCE_META,
+  INVOICE_PILL, TODO_PILL, TODO_LABEL, RESOURCE_META, RESOURCE_ORDER,
   requireSession, loadProfile, signOut, invoiceUrl,
-} from './cz-lib.js';
+} from './cz-lib.js?v=5';
+import { icon } from './cz-icons.js?v=5';
 
 const state = {
   profile: null,
@@ -133,16 +134,17 @@ function renderHome() {
     links = `<div class="empty"><div class="big">No links yet</div>
       <p>Your shared drive, creatives and recordings will appear here.</p></div>`;
   } else {
-    const order = ['drive', 'creatives', 'recordings', 'report', 'other'];
+    const order = RESOURCE_ORDER;
     links = order.map((kind) => {
       const items = active.filter((r) => r.kind === kind);
       if (!items.length) return '';
       const meta = RESOURCE_META[kind];
       return `
-        <h2 class="group-head">${esc(meta.title.toUpperCase())}</h2>
+        <h2 class="group-head">${icon(meta.icon, 20)}${esc(meta.title.toUpperCase())}</h2>
         <div class="grid c3">
           ${items.map((r) => `
             <a class="res-card" href="${esc(r.url)}" target="_blank" rel="noopener">
+              <span class="res-ico">${icon(meta.icon, 22)}</span>
               <h3>${esc(r.label)}</h3>
               ${r.description ? `<p>${esc(r.description)}</p>` : ''}
               <span class="go">Open →</span>
@@ -170,16 +172,16 @@ function renderDashboard() {
     `${fmtDate(current[0].period_start)} — ${fmtDate(latest)}`;
 
   const groups = [
-    ['email', 'Email campaigns'],
-    ['meta', 'Meta ads'],
-    ['other', 'Other'],
+    ['email', 'Email campaigns', 'messages'],
+    ['meta', 'Meta ads', 'dashboard'],
+    ['other', 'Other', 'report'],
   ];
 
-  body.innerHTML = groups.map(([channel, title]) => {
+  body.innerHTML = groups.map(([channel, title, ico]) => {
     const items = current.filter((m) => m.channel === channel);
     if (!items.length) return '';
     return `
-      <h2 class="group-head">${esc(title.toUpperCase())}</h2>
+      <h2 class="group-head">${icon(ico, 20)}${esc(title.toUpperCase())}</h2>
       <div class="grid c4">
         ${items.map((m) => {
           const pct = m.target ? Math.min(100, (Number(m.value) / Number(m.target)) * 100) : null;
@@ -365,6 +367,10 @@ function renderBadges() {
    ============================================================ */
 function wireUI() {
   $('#btn-signout').onclick = signOut;
+
+  $$('#tabs .tab[data-ico]').forEach((tab) => {
+    if (!tab.querySelector('svg')) tab.insertAdjacentHTML('afterbegin', icon(tab.dataset.ico, 17));
+  });
 
   $$('#tabs .tab').forEach((tab) => {
     tab.onclick = () => {
